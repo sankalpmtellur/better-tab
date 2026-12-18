@@ -40,19 +40,19 @@ const DEFAULT_SETTINGS = {
   widgetsShown: true,      // top-right button shows / hides widgets
   searchOn: true,          // search bar above the bar / Keep watching
   searchEngine: 'google',  // last service used in the search bar
-  watchOn: true,           // Keep watching row; off gives widgets more room
+  watchOn: false,           // Keep watching row; off gives widgets more room
   watchInWork: false,      // Keep watching also in Work mode
-  continueWatching: true, // Keep watching: Prime Video
-  watchNetflix: true,      // Keep watching: Netflix
-  watchHotstar: true,      // Keep watching: JioHotstar
+  continueWatching: false, // Keep watching: Prime Video
+  watchNetflix: false,      // Keep watching: Netflix
+  watchHotstar: false,      // Keep watching: JioHotstar
   modesOn: true,           // false = one mode: no Chill/Work switcher
   splitModes: false,       // "Separate setups": Chill and Work keep their own settings
-  updateCheck: true,       // once a day, ask GitHub whether a newer BetterTab is out
+  updateCheck: false,       // once a day, ask GitHub whether a newer BetterTab is out
   weatherOn: false,        // off until you turn it on (it needs a location)
   weatherUnit: 'celsius',  // 'celsius' | 'fahrenheit'
   weatherLoc: null,        // null = not set yet, { auto: true } = my location, else a city { name, lat, lon }
   clockScale: 100,     // % of the default clock size
-  clockWeight: 400,    // 200–700 (variable font)
+  clockWeight: 600,    // 200–700 (variable font)
   clockColor: 'default', // 'default' (white, or dark on a light wallpaper) | 'white' | 'dark' | 'w0'–'w4' | 'custom'
   clockCustom: '#ffb36b',  // the colour picker's choice
   wallBlur: 0,             // 0–20: how much the wallpaper is blurred
@@ -115,7 +115,8 @@ const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRememb
  */
 function normalize(st) {
   st = migrate(st);
-  st.settings = { ...DEFAULT_SETTINGS, ...st.settings };
+  st.settings = { ...DEFAULT_SETTINGS, ...st.settings, updateCheck: false };
+  for (const p of st.profiles) if (p.id === 'chill' && p.name === 'Chill') p.name = 'Fun';
   // "No location" used to mean "my location": keep that for anyone who already had weather on.
   if (!st.wxLocSet) {
     if (st.settings.weatherOn && !st.settings.weatherLoc) st.settings.weatherLoc = { auto: true };
@@ -226,13 +227,15 @@ function applyTypeStyle() {
 // Two fixed modes. Each keeps its own list of apps.
 const MODES = [
   {
-    id: 'chill', name: 'Chill',
+    id: 'chill', name: 'Fun',
     icon: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c-.6.8-.6 1.7 0 2.5M12 3.5c-.6.8-.6 1.7 0 2.5"/></svg>',
     defaults: [
       ['YouTube', 'https://www.youtube.com/'],
       ['Netflix', 'https://www.netflix.com/'],
       ['Prime Video', 'https://www.primevideo.com/'],
       ['Spotify', 'https://open.spotify.com/'],
+      ['Instagram', 'https://www.instagram.com/'],
+      ['Chess', 'https://www.chess.com/'],
     ],
   },
   {
@@ -243,6 +246,8 @@ const MODES = [
       ['Calendar', 'https://calendar.google.com/'],
       ['GitHub', 'https://github.com/'],
       ['Notion', 'https://www.notion.so/'],
+      ['Newton', 'https://www.newtonschool.co/'],
+      ['X', 'https://x.com/'],
     ],
   },
 ];
@@ -258,8 +263,7 @@ function freshState() {
     profiles: MODES.map((m) => ({
       id: m.id, name: m.name,
       apps: m.defaults.map(([name, url]) => ({ id: uid(), name, url, icon: null })),
-      wallpaper: m.id === 'chill' ? 'dusk' : 'builtin',
-      ...(m.id === 'chill' ? { clock: { clockFade: 30 } } : {}), // Dusk looks best with the clock fading into the hills
+      wallpaper: m.id === 'chill' ? 'happy' : 'work',
     })),
     prairieDefault: true, duskDefault: true, wxLocSet: true,
   };
@@ -278,7 +282,7 @@ function migrate(st) {
     v: 2,
     activeProfile: activeIdx === 0 ? 'chill' : 'work',
     profiles: [
-      { id: 'chill', name: 'Chill', apps: chillApps },
+      { id: 'chill', name: 'Fun', apps: chillApps },
       { id: 'work', name: 'Work', apps: workApps },
     ],
   };
@@ -334,7 +338,8 @@ function tick() {
     lastMinute = key;
     clockEl.textContent = `${hh}:${m}`;
     dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-    document.title = 'New Tab';
+    document.title = 'MyTab';
+    $('#myGreeting').textContent = now.getHours() < 12 ? 'Good morning.' : now.getHours() < 18 ? 'Good afternoon.' : 'Good evening.';
     if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
   }
   setTimeout(tick, 1000 - now.getMilliseconds() + 5);
@@ -1693,42 +1698,9 @@ const SETTINGS = [
     id: 'about',
     title: 'About',
     icon: ICON.about,
-    summary: () => `BetterTab ${appVersion}${updateFound ? ` · ${updateFound.version} is out` : ''}`,
-    items: [
-      {
-        type: 'toggle', key: 'updateCheck', label: 'Tell me about new versions',
-        hint: 'Checks GitHub once a day and shows a small notice',
-        onChange: (v) => { if (v) showUpdate(); else hideUpdate(); },
-      },
-      {
-        type: 'buttons', label: 'Updates', hint: () => updateHint,
-        buttons: [
-          { label: 'Check now', onClick: async () => {
-            updateHint = 'Checking…'; settingsUI.refresh();
-            try {
-              updateFound = await checkForUpdate({ force: true, ignoreDismissed: true });
-              updateHint = updateFound ? `BetterTab ${updateFound.version} is out` : `You have the latest version (${appVersion})`;
-              if (updateFound) showUpdate({ again: true });
-            } catch { updateHint = 'Couldn’t reach GitHub. Try again later.'; }
-            settingsUI.refresh();
-          } },
-          { label: 'Releases', onClick: () => window.open(`https://github.com/${REPO}/releases`, '_blank', 'noopener') },
-        ],
-      },
-      {
-        type: 'buttons', label: 'Install here', when: () => canUpdateInPlace(),
-        hint: () => (updateFolder ? `Updates install into your “${updateFolder}” folder. Update now installs the latest version from GitHub.` : 'Update now installs the latest version from GitHub. The first time, it asks for the folder BetterTab is installed in.'),
-        buttons: [
-          { label: 'Update now', kind: 'primary', onClick: async () => {
-            try { updateFound = await checkForUpdate({ force: true, ignoreDismissed: true }); } catch { updateFound = null; }
-            if (!updateFound) { updateHint = `You have the latest version (${appVersion})`; settingsUI.refresh(); return; }
-            showUpdate({ again: true });
-            await runUpdate(updateFound, $('#updNote'), null);
-          } },
-          { label: 'Forget folder', onClick: async () => { await forgetFolder(); updateFolder = ''; settingsUI.refresh(); } },
-        ],
-      },
-    ],
+    summary: () => `MyTab ${appVersion}`,
+    items: [],
+
   },
 ];
 
@@ -1776,7 +1748,7 @@ async function exportBackup() {
 async function resetEverything() {
   if (!(await uiConfirm({
     title: 'Reset everything?',
-    message: 'BetterTab goes back to brand new. Apps, modes, widgets, notes, wallpapers and settings are removed. This can’t be undone.',
+    message: 'MyTab goes back to brand new. Apps, modes, widgets, notes, wallpapers and settings are removed. This can’t be undone.',
     confirmLabel: 'Reset everything',
     danger: true,
   }))) return;
@@ -1925,12 +1897,17 @@ function renderModeList() {
 // Built-in wallpapers. fg: a cut-out picture drawn over the clock; mask: the same photo again,
 // cut to the mask's shape (white = in front of the clock).
 const BUILTINS = {
+  happy: { name: 'Happy', bg: 'wallpapers/happy.png', thumb: 'wallpapers/happy.png', clockTop: 23 },
+  professional: { name: 'Professional', bg: 'assets/wallpaper-mist.jpg', thumb: 'assets/wallpaper-mist-thumb.jpg', clockTop: 23 },
+  pleasant: { name: 'Pleasant', bg: 'wallpapers/pleasant.png', thumb: 'wallpapers/pleasant.png', clockTop: 23 },
+  work: { name: 'Work', bg: 'wallpapers/work.png', thumb: 'wallpapers/work.png', clockTop: 23 },
+  study: { name: 'Study', bg: 'wallpapers/study.png', thumb: 'wallpapers/study.png', clockTop: 23 },
   builtin: { name: 'Mountains', bg: 'assets/wallpaper.jpg', fg: 'assets/wallpaper-fg.webp', thumb: 'assets/wallpaper-thumb.jpg' },
   dusk: { name: 'Dusk', bg: 'assets/wallpaper-dusk.jpg', fg: 'assets/wallpaper-dusk-fg.webp', thumb: 'assets/wallpaper-dusk-thumb.jpg', clockTop: 20, clockFade: 30 },
   glen: { name: 'Glen', bg: 'assets/wallpaper-glen.jpg', fg: 'assets/wallpaper-glen-fg.webp', thumb: 'assets/wallpaper-glen-thumb.jpg', clockTop: 13.5, clockFade: 20 },
   mist: { name: 'Mist', bg: 'assets/wallpaper-mist.jpg', fg: 'assets/wallpaper-mist-fg.webp', thumb: 'assets/wallpaper-mist-thumb.jpg', clockTop: 10, clockFade: 20 },
 };
-const DEFAULT_CLOCK_TOP = 14; // vh
+const DEFAULT_CLOCK_TOP = 23; // vh
 let currentWallRec = null;    // the saved record of the wallpaper on screen (null = built-in)
 
 // The mode's own position, else the one saved with its wallpaper.
@@ -2127,6 +2104,8 @@ function replayClockEntrance() {
 // rise: wallpaper choice only. The clock keeps its old look until the crossfade, then rises in.
 async function applyWallpaper(onShow, { rise = false } = {}) {
   let id = profile().wallpaper || 'builtin';
+  const mood = $('#moodSelect');
+  mood.value = Array.from(mood.options).some(option => option.value === id) ? id : '';
   let pick = BUILTINS[id] || BUILTINS.builtin, urls = [];
   let rec = null;
   if (!BUILTINS[id]) {
@@ -2187,6 +2166,11 @@ async function applyWallpaper(onShow, { rise = false } = {}) {
 
 // Keep the clock you set on this picture. The next picture fades in, and its clock rises
 // the way it does when a new tab opens. Nothing else on the page moves.
+$('#moodSelect').addEventListener('change', event => {
+  if (BUILTINS[event.target.value]) useWallpaper(event.target.value);
+});
+$('#quickWidgets').addEventListener('click', () => openAddSheet('widgets'));
+
 function useWallpaper(id) {
   const p = profile();
   if ((p.wallpaper || 'builtin') === id) return;
@@ -2202,7 +2186,7 @@ async function renderWallGrid() {
   thumbUrls.forEach(URL.revokeObjectURL); thumbUrls = [];
   let mine = [];
   try { mine = await listWallpapers(); } catch { /* storage unavailable */ }
-  const items = [...['dusk', 'glen', 'mist', 'builtin'].map((id) => ({ id, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
+  const items = [...['happy', 'professional', 'pleasant', 'work', 'study', 'dusk', 'glen', 'mist', 'builtin'].map((id) => ({ id, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
     ...mine.map((w) => { const u = URL.createObjectURL(w.thumb); thumbUrls.push(u); return { id: w.id, name: w.name, thumb: u, mine: true, clockFade: w.clockFade }; })];
   grid.innerHTML = '';
   for (const it of items) {
@@ -2864,8 +2848,8 @@ async function boot() {
   addGoogleFolder();
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
-  setTimeout(() => showUpdate(), 1500); // after the page has settled
-  setTimeout(() => sayUpdated(), 900);
+  // Upstream release checks are disabled for this fork.
+  
 
   setTimeout(() => { booted = true; }, 600);
   // Notes opens from its tile, search or a folder via #notes.
@@ -2910,7 +2894,7 @@ function showRecovery(err) {
   box.id = 'btRecover';
   box.className = 'bt-recover';
   box.innerHTML = `<div class="bt-recover-card" role="alertdialog" aria-labelledby="btRecoverTitle">
-      <h2 id="btRecoverTitle">BetterTab couldn’t start</h2>
+      <h2 id="btRecoverTitle">MyTab couldn’t start</h2>
       <p>Your saved setup looks damaged. You can keep a copy of it, then start fresh. Your notes and wallpapers stay.</p>
       <div class="bt-recover-btns"><button type="button" data-k="save">Save a copy</button><button type="button" class="primary" data-k="fresh">Start fresh</button></div>
     </div>`;

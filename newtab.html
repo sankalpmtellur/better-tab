@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>New Tab</title>
+  <title>MyTab</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="mytab.css">
 </head>
 <body>
   <!-- Wallpaper, clock, then the mountain cut-out on top so the clock sits behind the peaks -->
@@ -22,6 +23,7 @@
       </span>
     </div>
     <div class="clock" id="clock"></div>
+    <div class="my-greeting" id="myGreeting"></div>
   </section>
 
   <img class="wall wall-fg" id="wallFg" alt="" draggable="false">
@@ -31,7 +33,12 @@
   <div class="widget-layer w-hold" id="widgetLayer"></div><!-- held until placed: see showWidgetsFirst in app.js -->
 
   <header class="topbar">
+    <div class="my-brand"><span class="my-brand-icon">✳</span><span>mytab</span></div>
     <nav class="profiles" id="profiles" aria-label="Mode"></nav>
+    <label class="mood-picker"><span>Wallpaper</span><select id="moodSelect" aria-label="Wallpaper mode">
+      <option value="happy">Happy</option><option value="professional">Professional</option><option value="pleasant">Pleasant</option><option value="work">Work</option><option value="study">Study</option><option value="" disabled>Custom</option>
+    </select></label>
+    <button class="my-widget-add" id="quickWidgets" title="Add a widget">＋ <span>Widgets</span></button>
     <button class="round-btn" id="widgetsBtn" title="Show widgets" aria-label="Show widgets" aria-pressed="true">
       <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></g></svg>
     </button>

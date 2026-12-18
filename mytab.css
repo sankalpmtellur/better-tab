@@ -1,0 +1,46 @@
+/* MyTab: a quiet, wallpaper-first workspace. */
+:root {
+  --glass: rgba(15, 20, 28, .61);
+  --glass-strong: rgba(16, 22, 30, .92);
+  --stroke: rgba(255, 255, 255, .17);
+  --text: #f8f8f5;
+  --tile-radius: 17px;
+}
+.sky-shade {
+  background: linear-gradient(90deg, rgba(9, 14, 23, .73), rgba(9, 14, 23, .24) 49%, transparent 80%),
+    linear-gradient(0deg, rgba(8, 13, 21, .72), transparent 37%),
+    linear-gradient(180deg, rgba(8, 13, 21, .48), transparent 22%);
+}
+.topbar { padding: 24px 4vw; gap: 12px; justify-content: flex-start; }
+.my-brand { display: flex; align-items: center; gap: 9px; color: white; font-size: 19px; font-weight: 700; letter-spacing: -.07em; margin-right: 18px; }
+.my-brand-icon { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid #ffffff45; background: #ffffff16; border-radius: 11px; font-size: 21px; letter-spacing: 0; color: #f5e7c8; }
+.topbar .profiles { padding: 4px; background: rgba(12, 19, 29, .56); }
+.topbar .profiles button { padding: 9px 17px; font-size: 13px; }
+.topbar .pill-thumb { background: #f4eee2; }
+.mood-picker { margin-left: auto; display: flex; align-items: center; gap: 10px; border: 1px solid var(--stroke); border-radius: 14px; padding: 6px 8px 6px 14px; background: rgba(12, 19, 29, .63); backdrop-filter: blur(18px); color: #eee; font-size: 12px; }
+.mood-picker select { color: white; background: #242c36; border: 0; border-radius: 8px; padding: 8px; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.my-widget-add { border: 1px solid var(--stroke); padding: 12px 14px; border-radius: 14px; background: #151d2bb0; color: white; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.my-widget-add:hover { background: #394658; }
+#widgetsBtn { margin-left: 0; }
+#nightBtn { margin-left: 0; }
+.topbar .round-btn { border-radius: 14px; }
+body:not(.clock-mini) .time { left: 7vw; right: auto; align-items: flex-start; top: clamp(115px, var(--clock-top), 42vh); }
+body:not(.clock-mini) .clock { font-family: Inter, sans-serif; font-size: calc(clamp(80px, 12vw, 184px) * var(--clock-scale, 1)); line-height: .95; letter-spacing: -.10em; padding: .1em .14em .15em 0; margin: 0; color: #fff; background: none; filter: drop-shadow(0 4px 20px #0b112555); }
+body:not(.clock-mini) .date { font-size: 15px; font-weight: 500; letter-spacing: .045em; color: #fff; margin: 0 0 10px 3px; }
+.my-greeting { font-family: Inter, sans-serif; font-size: clamp(20px, 3vw, 37px); font-weight: 500; letter-spacing: -.05em; color: #f5f4ef; margin-left: 3px; text-shadow: 0 2px 12px #1118; }
+.clock-mini .my-greeting { display: none; }
+.dock-wrap { bottom: 5vh; }
+.dock { background: rgba(12, 18, 27, .68); border-radius: 24px; box-shadow: 0 18px 55px #080e1b50, inset 0 1px #fff1; }
+.dock-stack { gap: 8px; }
+.sr-bar { background: rgba(12, 18, 27, .68); height: 46px; }
+@media (max-width: 760px) {
+  .topbar { padding: 15px; gap: 7px; flex-wrap: wrap; }
+  .my-brand { margin-right: 0; font-size: 16px; }
+  .my-brand-icon { width: 26px; height: 26px; }
+  .mood-picker > span, .my-widget-add span { display: none; }
+  .mood-picker { padding: 3px; }
+  .my-widget-add { padding: 9px; }
+  .topbar .round-btn { width: 35px; height: 35px; }
+  .topbar .profiles button { padding: 7px 10px; }
+  body:not(.clock-mini) .time { left: 6vw; }
+}
